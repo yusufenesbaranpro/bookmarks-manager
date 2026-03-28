@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pro Bookmark Manager</title>
+  
+  <!-- Modern Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet">
+  
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            display: ['Outfit', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              400: '#818cf8',
+              500: '#6366f1',
+              600: '#4f46e5',
+            },
+            dark: {
+              900: '#0B0F19',
+              800: '#111827',
+              700: '#1F2937',
+            }
+          },
+          animation: {
+            'blob': 'blob 7s infinite',
+          },
+          keyframes: {
+            blob: {
+              '0%': { transform: 'translate(0px, 0px) scale(1)' },
+              '33%': { transform: 'translate(30px, -50px) scale(1.1)' },
+              '66%': { transform: 'translate(-20px, 20px) scale(0.9)' },
+              '100%': { transform: 'translate(0px, 0px) scale(1)' },
+            }
+          }
+        }
+      }
+    }
+  </script>
+</head>
+<body class="bg-dark-900 text-gray-200 min-h-screen font-sans antialiased selection:bg-brand-500 selection:text-white relative overflow-x-hidden">
+
+  <!-- Aesthetic Ambient Background -->
+  <div class="fixed inset-0 z-[-1] overflow-hidden pointer-events-none">
+    <div class="absolute top-0 left-1/4 w-96 h-96 bg-brand-600/20 rounded-full mix-blend-screen filter blur-[128px] opacity-70 animate-blob"></div>
+    <div class="absolute top-1/3 right-1/4 w-[30rem] h-[30rem] bg-purple-600/20 rounded-full mix-blend-screen filter blur-[128px] opacity-50 animate-blob" style="animation-delay: 2s;"></div>
+    <div class="absolute bottom-0 left-1/3 w-80 h-80 bg-blue-600/20 rounded-full mix-blend-screen filter blur-[128px] opacity-60 animate-blob" style="animation-delay: 4s;"></div>
+  </div>
+  
+  <!-- Overlay -->
+  <div id="processing-overlay" class="fixed inset-0 bg-dark-900/80 backdrop-blur-md z-50 hidden flex-col items-center justify-center transition-all duration-300">
+    <div class="w-72 bg-white/10 rounded-full h-3 mb-6 overflow-hidden shadow-inner border border-white/10 relative">
+      <div id="progress-bar" class="absolute top-0 left-0 bottom-0 bg-gradient-to-r from-brand-400 to-purple-500 w-0 transition-all duration-500 ease-out shadow-[0_0_15px_rgba(99,102,241,0.6)]"></div>
+    </div>
+    <p id="progress-text" class="text-sm font-display font-semibold tracking-wide text-gray-300 animate-pulse">Extracting Metadata...</p>
+  </div>
+
+  <div class="max-w-7xl mx-auto px-6 py-12">
+    <header class="mb-12 flex flex-col md:flex-row md:items-end justify-between gap-6 border-b border-white/10 pb-8">
+      <div>
+        <div class="inline-block px-3 py-1 mb-4 rounded-full bg-brand-500/10 border border-brand-500/20 text-brand-400 text-xs font-semibold tracking-wider uppercase backdrop-blur-sm">
+          SaaS Engine
+        </div>
+        <h1 class="text-4xl md:text-5xl font-display font-extrabold tracking-tight bg-gradient-to-br from-white via-gray-200 to-gray-500 bg-clip-text text-transparent">
+          Pro Bookmark Manager
+        </h1>
+        <p class="text-gray-400 mt-3 text-sm font-medium w-full md:max-w-xl leading-relaxed">
+          Batch process metadata, organize with intelligent tagging, and export flawlessly to your favorite environments.
+        </p>
+      </div>
+      <div class="flex flex-wrap gap-3">
+        <button id="export-html" class="px-5 py-2.5 bg-white/5 hover:bg-white/10 text-sm font-semibold rounded-xl transition-all duration-300 border border-white/10 hover:border-white/20 hidden shadow-lg focus:ring-2 focus:ring-brand-500 flex items-center gap-2 hover:-translate-y-0.5">
+          <svg class="w-4 h-4 text-brand-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"></path></svg>
+          Netscape HTML
+        </button>
+        <button id="export-md" class="px-5 py-2.5 bg-white/5 hover:bg-white/10 text-sm font-semibold rounded-xl transition-all duration-300 border border-white/10 hover:border-white/20 hidden shadow-lg focus:ring-2 focus:ring-brand-500 flex items-center gap-2 hover:-translate-y-0.5">
+          <svg class="w-4 h-4 text-brand-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+          Markdown
+        </button>
+        <button id="export-json" class="px-5 py-2.5 bg-white/5 hover:bg-white/10 text-sm font-semibold rounded-xl transition-all duration-300 border border-white/10 hover:border-white/20 hidden shadow-lg focus:ring-2 focus:ring-brand-500 flex items-center gap-2 hover:-translate-y-0.5">
+          <span class="text-brand-400 font-bold text-lg leading-none">{ }</span>
+          JSON
+        </button>
+        <button id="export-csv" class="px-5 py-2.5 bg-white/5 hover:bg-white/10 text-sm font-semibold rounded-xl transition-all duration-300 border border-white/10 hover:border-white/20 hidden shadow-lg focus:ring-2 focus:ring-brand-500 flex items-center gap-2 hover:-translate-y-0.5">
+          <svg class="w-4 h-4 text-brand-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M3 14h18m-9-4v8m-7 0h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"></path></svg>
+          CSV
+        </button>
+      </div>
+    </header>
+
+    <main class="grid grid-cols-1 xl:grid-cols-4 gap-8">
+      
+      <!-- Input Section (Glass Card) -->
+      <div class="xl:col-span-1 space-y-5 backdrop-blur-xl bg-white/5 border border-white/10 p-6 rounded-2xl shadow-2xl">
+        <div>
+          <label for="url-input" class="block text-sm font-display font-semibold text-gray-200 tracking-wide mb-3">Batch Input URLs</label>
+          <div class="bg-dark-900/50 p-1.5 rounded-xl border border-white/10 focus-within:border-brand-500 focus-within:ring-1 focus-within:ring-brand-500 transition-all shadow-inner group">
+            <textarea id="url-input" rows="12" class="w-full bg-transparent p-3 text-sm text-gray-300 placeholder-gray-600 focus:outline-none resize-y font-mono whitespace-pre custom-scrollbar" placeholder="https://dribbble.com&#10;https://github.com"></textarea>
+          </div>
+        </div>
+        <div class="flex items-center justify-between text-[11px] text-gray-400 px-1 font-semibold tracking-wider uppercase">
+          <span id="url-count">0 URLs detected</span>
+          <span id="duplicate-count" class="text-amber-400 hidden bg-amber-400/10 border border-amber-400/20 px-2 py-0.5 rounded-md"></span>
+        </div>
+        <div class="flex flex-col gap-3 mt-4">
+          <button id="process-btn" class="w-full py-3 bg-gradient-to-r from-brand-600 to-brand-500 hover:from-brand-500 hover:to-brand-400 text-white font-semibold rounded-xl transition-all duration-300 shadow-[0_4px_14px_0_rgba(79,70,229,0.39)] hover:shadow-[0_6px_20px_rgba(79,70,229,0.23)] hover:-translate-y-0.5 focus:ring-2 focus:ring-offset-2 focus:ring-offset-dark-900 focus:ring-brand-500 flex justify-center items-center gap-2">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
+            Process Engine
+          </button>
+          
+          <div class="relative flex items-center py-2">
+            <div class="flex-grow border-t border-white/5"></div>
+            <span class="flex-shrink-0 mx-4 text-xs font-semibold text-gray-500 uppercase tracking-widest">Merge</span>
+            <div class="flex-grow border-t border-white/5"></div>
+          </div>
+
+          <button id="import-btn" class="w-full py-3 bg-white/5 hover:bg-white/10 border border-white/10 text-gray-300 hover:text-white font-semibold rounded-xl transition-all duration-300 focus:ring-2 focus:ring-offset-2 focus:ring-offset-dark-900 focus:ring-gray-600 flex items-center justify-center gap-2 group">
+            <svg class="w-4 h-4 text-gray-500 group-hover:text-gray-300 transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path></svg>
+            Import Bookmarks
+          </button>
+          <input type="file" id="import-html-input" accept=".html,.htm" class="hidden">
+        </div>
+      </div>
+
+      <!-- Preview Section (Glass Card) -->
+      <div class="xl:col-span-3">
+        <label class="block text-sm font-display font-semibold text-gray-200 mb-3 tracking-wide pl-1">Data Processing Center</label>
+        <div class="backdrop-blur-xl bg-white/5 border border-white/10 rounded-2xl overflow-hidden shadow-2xl">
+          <div class="px-6 py-4 border-b border-white/10 bg-white/[0.02] flex justify-between items-center">
+            <span class="text-xs font-bold text-gray-400 uppercase tracking-widest">Metadata Results</span>
+            <div id="stats" class="text-xs font-semibold px-3 py-1.5 rounded-lg bg-dark-900/50 text-brand-400 border border-brand-500/20 shadow-inner backdrop-blur-sm">Waiting for payload...</div>
+          </div>
+          <div class="overflow-x-auto min-h-[450px]">
+            <table class="w-full text-sm text-left">
+              <thead class="text-xs text-gray-400 bg-white/[0.02] uppercase tracking-wider font-semibold">
+                <tr>
+                  <th scope="col" class="px-6 py-4 w-14 text-center">Icon</th>
+                  <th scope="col" class="px-4 py-4">Title & URL</th>
+                  <th scope="col" class="px-4 py-4 w-28">Status</th>
+                  <th scope="col" class="px-4 py-4 w-48">Classification</th>
+                  <th scope="col" class="px-4 py-4 w-16 text-center">Action</th>
+                </tr>
+              </thead>
+              <tbody id="results-tbody" class="divide-y divide-white/5">
+                <!-- Rows injected dynamically via app.js -->
+                <tr id="empty-state">
+                  <td colspan="5" class="px-4 py-24 text-center text-gray-500">
+                    <div class="flex flex-col items-center justify-center">
+                      <div class="p-4 rounded-full bg-white/5 mb-4 border border-white/10 shadow-[0_0_20px_rgba(255,255,255,0.02)]">
+                        <svg class="w-10 h-10 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 002-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"></path></svg>
+                      </div>
+                      <p class="font-display font-semibold text-gray-300 text-lg">System is idle</p>
+                      <p class="text-sm mt-1 text-gray-500">Inject URLs to initiate processing sequence.</p>
+                    </div>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+    </main>
+  </div>
+  
+  <style>
+    /* Premium aesthetics for scollbar inside table/textarea */
+    .custom-scrollbar::-webkit-scrollbar { width: 8px; height: 8px; }
+    .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
+    .custom-scrollbar::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 10px; }
+    .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.2); }
+  </style>
+
+  <script src="app.js"></script>
+</body>
+</html>
