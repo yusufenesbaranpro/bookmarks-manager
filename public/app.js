@@ -52,44 +52,55 @@ document.addEventListener('DOMContentLoaded', () => {
     progressBar.style.width = '20%';
     
     try {
-      const response = await fetch('/api/fetch', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ urls: validUrls })
-      });
+      const chunkSize = 15;
+      const chunks = [];
+      for (let i = 0; i < validUrls.length; i += chunkSize) {
+          chunks.push(validUrls.slice(i, i + chunkSize));
+      }
       
-      progressBar.style.width = '75%';
+      let processedCount = 0;
+      
+      for (const chunk of chunks) {
+          // Incrementally fetch to avoid Vercel's 10sec Lambda timeout limit
+          const response = await fetch('/api/fetch', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ urls: chunk })
+          });
+          
+          if (!response.ok) throw new Error('Failed to fetch data chunk: ' + response.statusText);
 
-      if (!response.ok) throw new Error('Failed to fetch data');
-
-      const data = await response.json();
+          const data = await response.json();
+          processedCount += chunk.length;
+          progressBar.style.width = `${20 + (55 * (processedCount / validUrls.length))}%`;
+          
+          // Perform intelligent merge
+          data.forEach(newItem => {
+            const existingIndex = processedData.findIndex(item => item.url === newItem.url);
+            if (existingIndex !== -1) {
+              processedData[existingIndex] = {
+                ...processedData[existingIndex],
+                title: newItem.title,
+                favicon: newItem.favicon,
+                status: newItem.status,
+                isLive: newItem.isLive
+              };
+            } else {
+              processedData.unshift({ ...newItem, folder: 'Unsorted' });
+            }
+          });
+          
+          // Render table incrementally so user doesn't wait
+          renderTable();
+          updateExportButtons();
+      }
+      
       progressBar.style.width = '100%';
-      
-      // Perform intelligent merge to prevent wiping existing items
-      data.forEach(newItem => {
-        const existingIndex = processedData.findIndex(item => item.url === newItem.url);
-        if (existingIndex !== -1) {
-          // Update metadata but PRESERVE the user's previously selected folder
-          processedData[existingIndex] = {
-            ...processedData[existingIndex],
-            title: newItem.title,
-            favicon: newItem.favicon,
-            status: newItem.status,
-            isLive: newItem.isLive
-          };
-        } else {
-          // Add as new entry
-          processedData.unshift({ ...newItem, folder: 'Unsorted' });
-        }
-      });
       
       // Clear input since they are now absorbed into the data center
       urlInput.value = '';
       urlCountEl.textContent = '0 URLs detected';
       duplicateCountEl.classList.add('hidden');
-      
-      renderTable();
-      updateExportButtons();
       
     } catch (err) {
       alert('Error fetching metadata: ' + err.message);

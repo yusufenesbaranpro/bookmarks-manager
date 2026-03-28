@@ -1,4 +1,4 @@
-package handler
+package api
 
 import (
 	"encoding/json"
@@ -145,6 +145,18 @@ func processURL(targetURL string) ResultPayload {
 }
 
 func Handler(w http.ResponseWriter, r *http.Request) {
+	// Panic recovery handler to prevent 500 FUNCTION_INVOCATION_FAILED from silent crashes
+	defer func() {
+		if err := recover(); err != nil {
+			w.Header().Set("Content-Type", "application/json")
+			w.WriteHeader(http.StatusInternalServerError)
+			json.NewEncoder(w).Encode(map[string]interface{}{
+				"error":   true,
+				"message": fmt.Sprintf("Internal Server Error: %v", err),
+			})
+		}
+	}()
+
 	if r.Method != http.MethodPost {
 		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
 		return
